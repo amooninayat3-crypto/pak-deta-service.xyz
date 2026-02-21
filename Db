@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PAK DB CENTER - VIP v6.0</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2e3192;
+            --accent: #22c55e;
+            --bg: #0f172a;
+            --card-dark: rgba(255, 255, 255, 0.08);
+            --white: #ffffff;
+        }
+
+        body { font-family: 'Poppins', sans-serif; background: linear-gradient(180deg, #0f172a 0%, #1e1b4b 100%); background-attachment: fixed; color: var(--white); margin: 0; overflow-x: hidden; }
+
+        /* --- UI Screens --- */
+        .auth-container { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .auth-card { background: var(--white); color: #1e293b; width: 100%; max-width: 400px; padding: 40px 30px; border-radius: 30px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); text-align: center; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(15px); position: sticky; top: 0; z-index: 1000; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .sidebar { position: fixed; top: 0; left: -300px; width: 280px; height: 100%; background: #0f172a; z-index: 2000; transition: 0.4s; box-shadow: 10px 0 30px rgba(0,0,0,0.5); }
+        .sidebar.open { left: 0; }
+        .sidebar-item { padding: 16px 25px; display: flex; align-items: center; gap: 15px; color: #cbd5e1; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,0.03); }
+        
+        .page { display: none; animation: fadeIn 0.4s; }
+        .active-page { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .main-card { background: var(--white); color: #1e293b; margin: 15px; padding: 25px; border-radius: 25px; }
+        input, select { width: 100%; padding: 14px; margin-bottom: 15px; border: 1.5px solid #e2e8f0; border-radius: 12px; outline: none; box-sizing: border-box; font-family: inherit; }
+        
+        .btn-main { width: 100%; padding: 16px; border: none; border-radius: 12px; background: var(--accent); color: white; font-weight: 700; cursor: pointer; transition: 0.3s; }
+        .btn-main:disabled { background: #94a3b8 !important; cursor: not-allowed; }
+
+        .price-box { background: #f0fdf4; color: #16a34a; padding: 12px; text-align: center; border-radius: 12px; font-weight: 800; font-size: 20px; border: 1px dashed #16a34a; margin-bottom: 15px; }
+        .order-card { background: var(--card-dark); margin: 10px; padding: 15px; border-radius: 15px; border-left: 5px solid var(--accent); display: flex; justify-content: space-between; align-items: center; }
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; z-index: 1500; }
+    </style>
+</head>
+<body>
+
+    <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+    <div class="sidebar" id="sidebar">
+        <div style="padding:40px 20px; text-align:center; border-bottom:1px solid rgba(255,255,255,0.1);">
+            <div style="width:60px; height:60px; background:var(--primary); border-radius:50%; margin:0 auto 10px; display:flex; align-items:center; justify-content:center; font-size:24px;">👤</div>
+            <div id="user-name-side" style="font-weight:700;">Loading...</div>
+            <div id="user-id-side" style="font-size:12px; color:var(--accent);">ID: 0000</div>
+        </div>
+        <a href="#" class="sidebar-item" onclick="showPage('dash')"><i class="fas fa-home"></i> Dashboard</a>
+        <a href="#" class="sidebar-item" onclick="showPage('orders')"><i class="fas fa-list"></i> My Orders</a>
+        <a href="#" class="sidebar-item" onclick="showPage('deposit')"><i class="fas fa-wallet"></i> Deposit</a>
+        <a href="#" class="sidebar-item" style="color:#ff4444;" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+    </div>
+
+    <div id="page-signup" class="auth-container active-page">
+        <div class="auth-card">
+            <h2>Create Account</h2>
+            <input type="text" id="reg-name" placeholder="Enter Full Name">
+            <input type="text" id="reg-num" placeholder="Mobile Number">
+            <input type="password" id="reg-pass" placeholder="Password">
+            <button class="btn-main" style="background:var(--primary);" onclick="signup()">CREATE ACCOUNT</button>
+            <p style="margin-top:20px;">Have account? <span onclick="showPage('login')" style="color:var(--primary); font-weight:700; cursor:pointer;">Login</span></p>
+        </div>
+    </div>
+
+    <div id="page-login" class="auth-container" style="display:none;">
+        <div class="auth-card">
+            <h2>User Login</h2>
+            <input type="text" id="login-num" placeholder="Mobile Number">
+            <input type="password" id="login-pass" placeholder="Password">
+            <button class="btn-main" onclick="login()">LOGIN</button>
+            <p style="margin-top:20px;">New here? <span onclick="showPage('signup')" style="color:var(--primary); font-weight:700; cursor:pointer;">Register</span></p>
+        </div>
+    </div>
+
+    <div id="page-main-ui" style="display:none;">
+        <div class="header">
+            <i class="fas fa-bars" onclick="toggleSidebar()" style="font-size:22px;"></i>
+            <div style="font-weight:800;">PAK DB <span style="color:#facc15;">VIP</span></div>
+            <div style="background:var(--accent); padding:5px 12px; border-radius:50px; font-weight:700; font-size:12px;">PKR <span id="top-bal">0</span></div>
+        </div>
+
+        <div id="sub-dash" class="sub-page">
+            <div style="padding:20px; display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div style="background:var(--card-dark); padding:15px; border-radius:15px; text-align:center;">
+                    <h2 id="dash-bal">0</h2><small>BALANCE</small>
+                </div>
+                <div style="background:var(--card-dark); padding:15px; border-radius:15px; text-align:center;">
+                    <h2 id="dash-orders">0</h2><small>ORDERS</small>
+                </div>
+            </div>
+
+            <div class="main-card">
+                <h3><i class="fas fa-search"></i> New Order</h3>
+                <label>Select Service</label>
+                <select id="srv-select" onchange="updPrice()"></select>
+                <label>Target (Number/CNIC)</label>
+                <input type="text" id="srv-target" placeholder="03XXXXXXXXX">
+                <div class="price-box">PKR <span id="price-val">0</span></div>
+                <button class="btn-main" id="order-btn" onclick="placeOrder()">PURCHASE NOW</button>
+            </div>
+        </div>
+
+        <div id="sub-orders" class="sub-page" style="display:none;">
+            <h3 style="padding:20px;">My History</h3>
+            <div id="orders-list"></div>
+        </div>
+
+        <div id="sub-deposit" class="sub-page" style="display:none;">
+            <div class="main-card" style="text-align:center;">
+                <i class="fas fa-university" style="font-size:40px; color:var(--primary); margin-bottom:15px;"></i>
+                <h2>Add Funds</h2>
+                <p>Minimum 500 PKR</p>
+                <input type="number" id="dep-amt" placeholder="Enter Amount" style="text-align:center; font-size:20px;">
+                <button class="btn-main" style="background:#25d366;" onclick="requestDeposit()">UPDATE MY BALANCE</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, get, update, push, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyD7Z-O9T8oPcyDxTxI3q9a7z-B4b7si9qs",
+            authDomain: "paksimdeta-cdd35.firebaseapp.com",
+            projectId: "paksimdeta-cdd35",
+            storageBucket: "paksimdeta-cdd35.firebasestorage.app",
+            messagingSenderId: "296902335254",
+            appId: "1:296902335254:web:61210c34c09124ec2f8e37",
+            databaseURL: "https://paksimdeta-cdd35-default-rtdb.firebaseio.com"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // --- NAVIGATION ---
+        window.showPage = (id) => {
+            const sections = ['login', 'signup', 'main-ui'];
+            sections.forEach(s => document.getElementById('page-'+s).style.display = 'none');
+            
+            if(['dash','orders','deposit'].includes(id)) {
+                document.getElementById('page-main-ui').style.display = 'block';
+                document.querySelectorAll('.sub-page').forEach(p => p.style.display = 'none');
+                document.getElementById('sub-'+id).style.display = 'block';
+                toggleSidebar(false);
+            } else {
+                document.getElementById('page-'+id).style.display = (id === 'main-ui' ? 'block' : 'flex');
+            }
+        };
+
+        window.toggleSidebar = (show) => {
+            const sb = document.getElementById('sidebar');
+            const ov = document.getElementById('overlay');
+            if(show === false) { sb.classList.remove('open'); ov.style.display = 'none'; }
+            else { sb.classList.toggle('open'); ov.style.display = sb.classList.contains('open') ? 'block' : 'none'; }
+        };
+
+        // --- AUTH ---
+        window.signup = async () => {
+            const name = document.getElementById('reg-name').value;
+            const num = document.getElementById('reg-num').value;
+            const pass = document.getElementById('reg-pass').value;
+            if(!name || !num || !pass) return alert("Puri details likhein!");
+            await set(ref(db, 'users/' + num), { name, password: pass, balance: 0, orders: 0 });
+            alert("Account Ban Gaya!"); showPage('login');
+        };
+
+        window.login = async () => {
+            const num = document.getElementById('login-num').value;
+            const pass = document.getElementById('login-pass').value;
+            const snap = await get(ref(db, 'users/' + num));
+            if(snap.exists() && snap.val().password === pass) {
+                localStorage.setItem('user', num);
+                startApp();
+            } else { alert("Galat details!"); }
+        };
+
+        window.logout = () => { localStorage.clear(); location.reload(); };
+
+        // --- CORE APP ---
+        function startApp() {
+            const uid = localStorage.getItem('user');
+            if(!uid) return showPage('signup');
+            showPage('dash');
+
+            onValue(ref(db, 'users/' + uid), (snap) => {
+                const d = snap.val();
+                document.getElementById('user-name-side').innerText = d.name;
+                document.getElementById('user-id-side').innerText = "ID: " + uid;
+                document.getElementById('top-bal').innerText = d.balance;
+                document.getElementById('dash-bal').innerText = d.balance;
+                document.getElementById('dash-orders').innerText = d.orders || 0;
+            });
+
+            onValue(ref(db, 'services'), (snap) => {
+                const sel = document.getElementById('srv-select');
+                sel.innerHTML = "";
+                snap.forEach(c => {
+                    sel.innerHTML += `<option value="${c.val().price}">${c.val().name} - ${c.val().price} PKR</option>`;
+                });
+                updPrice();
+            });
+        }
+
+        window.updPrice = () => document.getElementById('price-val').innerText = document.getElementById('srv-select').value;
+
+        // --- ANTI-DOUBLE CLICK ORDER ---
+        window.placeOrder = async () => {
+            const btn = document.getElementById('order-btn');
+            const uid = localStorage.getItem('user');
+            const target = document.getElementById('srv-target').value;
+            const price = parseInt(document.getElementById('srv-select').value);
+
+            if(!target) return alert("Number likhein!");
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+
+            try {
+                const uSnap = await get(ref(db, 'users/' + uid));
+                const bal = uSnap.val().balance;
+
+                if(bal < price) {
+                    alert("Balance kam hai!");
+                    btn.disabled = false; btn.innerHTML = "PURCHASE NOW";
+                    return;
+                }
+
+                await update(ref(db, 'users/' + uid), { balance: bal - price, orders: (uSnap.val().orders || 0) + 1 });
+                await push(ref(db, 'orders'), {
+                    userId: uid, 
+                    service: document.getElementById('srv-select').options[document.getElementById('srv-select').selectedIndex].text.split(' - ')[0],
+                    target, status: "Pending", timeStr: new Date().toLocaleString()
+                });
+
+                alert("Order Lag Gya!");
+                btn.disabled = false; btn.innerHTML = "PURCHASE NOW";
+                showPage('orders');
+            } catch(e) { 
+                alert("Error!"); btn.disabled = false; btn.innerHTML = "PURCHASE NOW";
+            }
+        };
+
+        // --- ORDERS WITH VIEW BUTTON ---
+        onValue(ref(db, 'orders'), (snap) => {
+            const list = document.getElementById('orders-list');
+            list.innerHTML = "";
+            let arr = [];
+            snap.forEach(c => { if(c.val().userId === localStorage.getItem('user')) arr.push(c.val()); });
+            arr.reverse().forEach(o => {
+                list.innerHTML += `
+                <div class="order-card">
+                    <div><b>${o.service}</b><br><small>${o.target}</small></div>
+                    <div style="text-align:right">
+                        <span style="color:#facc15; font-size:11px; font-weight:700;">${o.status}</span><br>
+                        ${o.result ? `
+                            <a href="${o.result}" target="_blank" style="display:inline-block; background:var(--accent); color:white; padding:5px 10px; border-radius:5px; text-decoration:none; font-size:10px; margin-top:5px;">
+                                <i class="fas fa-download"></i> View File
+                            </a>
+                        ` : ''}
+                    </div>
+                </div>`;
+            });
+        });
+
+        // --- DEPOSIT MESSAGE ---
+        window.requestDeposit = () => {
+            const amt = document.getElementById('dep-amt').value;
+            const uid = localStorage.getItem('user');
+            const name = document.getElementById('user-name-side').innerText;
+            if(amt < 500) return alert("Min 500 PKR!");
+
+            const tx = "TXN" + Math.floor(Math.random() * 999999);
+            const msg = encodeURIComponent(`*💎 DEPOSIT REQUEST - PAK DB 💎*\n\n*User ID:* ${uid}\n*Name:* ${name}\n*Amount:* ${amt} PKR\n*ID:* ${tx}\n\nHello Admin, I have sent payment. Please verify and *update my account balance* as soon as possible.`);
+            window.open(`https://wa.me/447746574277?text=${msg}`);
+        };
+
+        if(localStorage.getItem('user')) startApp();
+    </script>
+</body>
+</html>
